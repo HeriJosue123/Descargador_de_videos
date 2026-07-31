@@ -1,0 +1,21 @@
+# Entornos virtuales
+venv/
+env/
+ENV/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Descargas (ignorar todos los videos descargados)
+descargas/*
+!descargas/.gitkeep
+
+# IDEs
+.vscode/
+.idea/
+
+# Variables de entorno
+.env
