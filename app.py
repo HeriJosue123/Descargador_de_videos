@@ -4,9 +4,8 @@ import yt_dlp
 
 app = Flask(__name__)
 
-# Aseguramos carpetas
-if not os.path.exists('descargas'):
-    os.makedirs('descargas')
+# En Vercel, la única carpeta con permisos de escritura es /tmp
+DOWNLOAD_FOLDER = '/tmp'
 
 @app.route('/')
 def home():
@@ -21,7 +20,7 @@ def descargar():
     try:
         # Configuración blindada
         ydl_opts = {
-            'outtmpl': 'descargas/%(title)s.%(ext)s',
+            'outtmpl': os.path.join(DOWNLOAD_FOLDER, '%(title)s.%(ext)s'),
             'format': 'best',
             'quiet': False, # Puesto en False para que veas en la terminal qué está pasando
             'socket_timeout': 60, # Aumentado a 60 segundos por si el internet está lento
