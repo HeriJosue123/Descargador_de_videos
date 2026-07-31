@@ -3,113 +3,365 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Descargador de Videos Familiar</title>
+    <title>Video Downloader Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Outfit', sans-serif;
         }
 
         body {
-            background-color: #121214;
-            color: #e1e1e6;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #ffffff;
             display: flex;
             justify-content: center;
-            align-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh;
             padding: 20px;
+            overflow-x: hidden;
         }
 
-        .container {
-            background-color: #202024;
+        /* Background animated blobs */
+        .blob {
+            position: absolute;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.6;
+        }
+        .blob-1 {
+            width: 300px;
+            height: 300px;
+            background: #ff0050;
+            top: 10%;
+            left: 10%;
+            animation: float 8s ease-in-out infinite;
+        }
+        .blob-2 {
+            width: 400px;
+            height: 400px;
+            background: #00f2fe;
+            bottom: 10%;
+            right: 10%;
+            animation: float 10s ease-in-out infinite reverse;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-30px) scale(1.05); }
+            100% { transform: translateY(0px) scale(1); }
+        }
+
+        .glass-container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             padding: 40px;
-            border-radius: 12px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            border-radius: 24px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2);
             text-align: center;
-            max-width: 500px;
+            max-width: 550px;
             width: 100%;
+            z-index: 1;
+            transition: all 0.5s ease;
         }
 
         h1 {
-            color: #00adb5;
+            font-size: 32px;
+            font-weight: 700;
             margin-bottom: 10px;
-            font-size: 24px;
+            background: linear-gradient(to right, #fff, #a5b4fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
-        p {
-            color: #8f8f9d;
+        p.subtitle {
+            color: #a5b4fc;
             margin-bottom: 30px;
-            font-size: 14px;
+            font-size: 15px;
+            font-weight: 300;
+        }
+
+        /* Platform Cards */
+        .platforms {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .platform-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 15px 20px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            width: 90px;
+            color: #8c8c9e;
+        }
+
+        .platform-card i {
+            font-size: 24px;
+            transition: transform 0.3s ease;
+        }
+
+        .platform-card span {
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .platform-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        /* Active states */
+        .platform-card.active.youtube {
+            background: rgba(255, 0, 0, 0.15);
+            border-color: #ff0000;
+            color: #ff0000;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.3);
+        }
+        .platform-card.active.tiktok {
+            background: rgba(0, 242, 254, 0.15);
+            border-color: #00f2fe;
+            color: #00f2fe;
+            box-shadow: 0 0 20px rgba(0, 242, 254, 0.3);
+        }
+        .platform-card.active.instagram {
+            background: rgba(225, 48, 108, 0.15);
+            border-color: #e1306c;
+            color: #e1306c;
+            box-shadow: 0 0 20px rgba(225, 48, 108, 0.3);
+        }
+        .platform-card.active.facebook {
+            background: rgba(24, 119, 242, 0.15);
+            border-color: #1877f2;
+            color: #1877f2;
+            box-shadow: 0 0 20px rgba(24, 119, 242, 0.3);
         }
 
         .form-group {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #8c8c9e;
+            font-size: 18px;
+            transition: color 0.3s ease;
         }
 
         input[type="text"] {
             width: 100%;
-            padding: 14px;
-            border: 2px solid #29292e;
-            border-radius: 6px;
-            background-color: #121214;
+            padding: 18px 20px 18px 50px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
             color: #fff;
             font-size: 16px;
             outline: none;
-            transition: border-color 0.3s;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]::placeholder {
+            color: #6b6b7b;
         }
 
         input[type="text"]:focus {
-            border-color: #00adb5;
+            border-color: #a5b4fc;
+            background: rgba(0, 0, 0, 0.4);
+            box-shadow: 0 0 15px rgba(165, 180, 252, 0.3);
         }
 
-        button {
-            padding: 14px;
-            background-color: #00adb5;
+        .btn-download {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(45deg, #6366f1, #8b5cf6);
             color: #fff;
             border: none;
-            border-radius: 6px;
+            border-radius: 14px;
             font-size: 16px;
-            font-weight: bold;
+            font-weight: 700;
             cursor: pointer;
-            transition: background-color 0.2s;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
         }
 
-        button:hover {
-            background-color: #008891;
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 25px rgba(99, 102, 241, 0.4);
         }
+
+        .btn-download:active {
+            transform: translateY(1px);
+        }
+
+        /* Dynamic button colors */
+        .btn-download.youtube { background: linear-gradient(45deg, #ff0000, #cc0000); box-shadow: 0 10px 20px rgba(255, 0, 0, 0.3); }
+        .btn-download.tiktok { background: linear-gradient(45deg, #00f2fe, #4facfe); box-shadow: 0 10px 20px rgba(0, 242, 254, 0.3); color: #000; }
+        .btn-download.instagram { background: linear-gradient(45deg, #f58529, #dd2a7b, #8134af, #515bd4); box-shadow: 0 10px 20px rgba(221, 42, 123, 0.3); }
+        .btn-download.facebook { background: linear-gradient(45deg, #1877f2, #0e5aed); box-shadow: 0 10px 20px rgba(24, 119, 242, 0.3); }
 
         .loader {
             display: none;
-            margin-top: 20px;
-            color: #00adb5;
+            margin-top: 25px;
             font-size: 14px;
+            font-weight: 600;
+            color: #a5b4fc;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .loader i {
+            margin-right: 8px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.7; }
+            50% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 480px) {
+            .platforms {
+                flex-wrap: wrap;
+            }
+            .platform-card {
+                width: calc(50% - 8px);
+            }
         }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>Descargador de Videos</h1>
-    <p>Pega el link de TikTok, Instagram Reels, Facebook o YouTube</p>
-    
-    <form action="/descargar" method="POST" onsubmit="mostrarCarga()">
-        <div class="form-group">
-            <input type="text" name="url" placeholder="https://..." required autocomplete="off">
-            <button type="submit">Descargar Video</button>
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<div class="glass-container" id="main-container">
+    <h1>Video Downloader</h1>
+    <p class="subtitle">Descarga videos en máxima calidad al instante</p>
+
+    <div class="platforms">
+        <div class="platform-card" id="card-youtube" onclick="selectPlatform('youtube')">
+            <i class="fa-brands fa-youtube"></i>
+            <span>YouTube</span>
         </div>
+        <div class="platform-card" id="card-tiktok" onclick="selectPlatform('tiktok')">
+            <i class="fa-brands fa-tiktok"></i>
+            <span>TikTok</span>
+        </div>
+        <div class="platform-card" id="card-instagram" onclick="selectPlatform('instagram')">
+            <i class="fa-brands fa-instagram"></i>
+            <span>Instagram</span>
+        </div>
+        <div class="platform-card" id="card-facebook" onclick="selectPlatform('facebook')">
+            <i class="fa-brands fa-facebook-f"></i>
+            <span>Facebook</span>
+        </div>
+    </div>
+    
+    <form action="/descargar" method="POST" onsubmit="return mostrarCarga()">
+        <div class="form-group">
+            <i class="fa-solid fa-link input-icon" id="link-icon"></i>
+            <input type="text" name="url" id="url-input" placeholder="Pega el enlace del video aquí..." required autocomplete="off">
+        </div>
+        <button type="submit" class="btn-download" id="download-btn">
+            <i class="fa-solid fa-cloud-arrow-down"></i> <span id="btn-text">Descargar Video</span>
+        </button>
     </form>
 
-    <div class="loader" id="status">Procesando enlace... Por favor espera un momento 🚀</div>
+    <div class="loader" id="status">
+        <i class="fa-solid fa-circle-notch"></i> Procesando enlace... Esto puede tomar unos segundos.
+    </div>
 </div>
 
 <script>
+    const urlInput = document.getElementById('url-input');
+    const cards = document.querySelectorAll('.platform-card');
+    const downloadBtn = document.getElementById('download-btn');
+    const linkIcon = document.getElementById('link-icon');
+    const btnText = document.getElementById('btn-text');
+
+    // Mapeo de plataformas
+    const platforms = {
+        youtube: { regex: /(?:youtube\.com|youtu\.be)/i, icon: 'fa-youtube', color: '#ff0000', name: 'YouTube' },
+        tiktok: { regex: /tiktok\.com|vm\.tiktok\.com/i, icon: 'fa-tiktok', color: '#00f2fe', name: 'TikTok' },
+        instagram: { regex: /instagram\.com/i, icon: 'fa-instagram', color: '#e1306c', name: 'Instagram' },
+        facebook: { regex: /(?:facebook\.com|fb\.watch|fb\.com)/i, icon: 'fa-facebook-f', color: '#1877f2', name: 'Facebook' }
+    };
+
+    function selectPlatform(platformId) {
+        // Remove active class from all
+        cards.forEach(card => card.classList.remove('active', 'youtube', 'tiktok', 'instagram', 'facebook'));
+        downloadBtn.className = 'btn-download';
+        
+        if (!platformId) {
+            linkIcon.className = 'fa-solid fa-link input-icon';
+            linkIcon.style.color = '#8c8c9e';
+            btnText.innerText = 'Descargar Video';
+            return;
+        }
+
+        const selected = platforms[platformId];
+        
+        // Add active class to selected card
+        document.getElementById(`card-${platformId}`).classList.add('active', platformId);
+        
+        // Update button
+        downloadBtn.classList.add(platformId);
+        btnText.innerText = `Descargar de ${selected.name}`;
+        
+        // Update input icon
+        linkIcon.className = `fa-brands ${selected.icon} input-icon`;
+        linkIcon.style.color = selected.color;
+    }
+
+    urlInput.addEventListener('input', (e) => {
+        const url = e.target.value.trim();
+        let detected = null;
+
+        for (const [key, data] of Object.entries(platforms)) {
+            if (data.regex.test(url)) {
+                detected = key;
+                break;
+            }
+        }
+
+        selectPlatform(detected);
+    });
+
     function mostrarCarga() {
+        const url = urlInput.value.trim();
+        if(!url) return false;
+        
         document.getElementById('status').style.display = 'block';
+        downloadBtn.style.opacity = '0.7';
+        downloadBtn.style.pointerEvents = 'none';
+        btnText.innerText = 'Descargando...';
+        return true;
     }
 </script>
 
