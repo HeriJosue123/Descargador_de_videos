@@ -9,9 +9,6 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Descargas (ignorar todos los videos descargados)
-descargas/*
-!descargas/.gitkeep
 
 # IDEs
 .vscode/

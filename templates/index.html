@@ -245,6 +245,37 @@
             100% { transform: rotate(360deg); }
         }
 
+        .platform-card:focus-visible,
+        .btn-download:focus-visible {
+            outline: 2px solid #a5b4fc;
+            outline-offset: 3px;
+        }
+
+        .btn-download:disabled {
+            opacity: 0.7;
+            cursor: wait;
+            transform: none;
+        }
+
+        .error-box {
+            display: none;
+            margin-top: 20px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: rgba(255, 70, 70, 0.12);
+            border: 1px solid rgba(255, 70, 70, 0.4);
+            color: #ffb4b4;
+            font-size: 14px;
+            text-align: left;
+        }
+
+        .success-box {
+            display: none;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #86efac;
+        }
+
         @media (max-width: 480px) {
             .platforms {
                 flex-wrap: wrap;
@@ -262,28 +293,28 @@
 
 <div class="glass-container" id="main-container">
     <h1>Video Downloader</h1>
-    <p class="subtitle">Descarga videos en máxima calidad al instante</p>
+    <p class="subtitle">Descarga videos de tus redes favoritas al instante</p>
 
     <div class="platforms">
-        <div class="platform-card" id="card-youtube" onclick="selectPlatform('youtube')">
+        <button type="button" class="platform-card" id="card-youtube" onclick="selectPlatform('youtube')">
             <i class="fa-brands fa-youtube"></i>
             <span>YouTube</span>
-        </div>
-        <div class="platform-card" id="card-tiktok" onclick="selectPlatform('tiktok')">
+        </button>
+        <button type="button" class="platform-card" id="card-tiktok" onclick="selectPlatform('tiktok')">
             <i class="fa-brands fa-tiktok"></i>
             <span>TikTok</span>
-        </div>
-        <div class="platform-card" id="card-instagram" onclick="selectPlatform('instagram')">
+        </button>
+        <button type="button" class="platform-card" id="card-instagram" onclick="selectPlatform('instagram')">
             <i class="fa-brands fa-instagram"></i>
             <span>Instagram</span>
-        </div>
-        <div class="platform-card" id="card-facebook" onclick="selectPlatform('facebook')">
+        </button>
+        <button type="button" class="platform-card" id="card-facebook" onclick="selectPlatform('facebook')">
             <i class="fa-brands fa-facebook-f"></i>
             <span>Facebook</span>
-        </div>
+        </button>
     </div>
     
-    <form action="/descargar" method="POST" onsubmit="return mostrarCarga()">
+    <form action="/descargar" method="POST" id="download-form">
         <div class="form-group">
             <i class="fa-solid fa-link input-icon" id="link-icon"></i>
             <input type="text" name="url" id="url-input" placeholder="Pega el enlace del video aquí..." required autocomplete="off">
@@ -296,6 +327,10 @@
     <div class="loader" id="status">
         <i class="fa-solid fa-circle-notch"></i> Procesando enlace... Esto puede tomar unos segundos.
     </div>
+    <div class="error-box" id="error-box" role="alert"></div>
+    <div class="success-box" id="success-box" role="status">
+        <i class="fa-solid fa-circle-check"></i> ¡Listo! Tu descarga comenzó.
+    </div>
 </div>
 
 <script>
@@ -305,19 +340,37 @@
     const linkIcon = document.getElementById('link-icon');
     const btnText = document.getElementById('btn-text');
 
-    // Mapeo de plataformas
+    const form = document.getElementById('download-form');
+    const statusBox = document.getElementById('status');
+    const errorBox = document.getElementById('error-box');
+    const successBox = document.getElementById('success-box');
+
+    // Mapeo de plataformas (se compara contra el dominio real, no contra todo el texto)
     const platforms = {
-        youtube: { regex: /(?:youtube\.com|youtu\.be)/i, icon: 'fa-youtube', color: '#ff0000', name: 'YouTube' },
-        tiktok: { regex: /tiktok\.com|vm\.tiktok\.com/i, icon: 'fa-tiktok', color: '#00f2fe', name: 'TikTok' },
-        instagram: { regex: /instagram\.com/i, icon: 'fa-instagram', color: '#e1306c', name: 'Instagram' },
-        facebook: { regex: /(?:facebook\.com|fb\.watch|fb\.com)/i, icon: 'fa-facebook-f', color: '#1877f2', name: 'Facebook' }
+        youtube: { domains: ['youtube.com', 'youtu.be'], icon: 'fa-youtube', color: '#ff0000', name: 'YouTube' },
+        tiktok: { domains: ['tiktok.com'], icon: 'fa-tiktok', color: '#00f2fe', name: 'TikTok' },
+        instagram: { domains: ['instagram.com'], icon: 'fa-instagram', color: '#e1306c', name: 'Instagram' },
+        facebook: { domains: ['facebook.com', 'fb.watch', 'fb.com'], icon: 'fa-facebook-f', color: '#1877f2', name: 'Facebook' }
     };
 
+    function detectarPlataforma(texto) {
+        let host;
+        try {
+            const conProtocolo = /^https?:\/\//i.test(texto) ? texto : `https://${texto}`;
+            host = new URL(conProtocolo).hostname.toLowerCase();
+        } catch {
+            return null;
+        }
+        for (const [key, data] of Object.entries(platforms)) {
+            if (data.domains.some(d => host === d || host.endsWith('.' + d))) return key;
+        }
+        return null;
+    }
+
     function selectPlatform(platformId) {
-        // Remove active class from all
         cards.forEach(card => card.classList.remove('active', 'youtube', 'tiktok', 'instagram', 'facebook'));
         downloadBtn.className = 'btn-download';
-        
+
         if (!platformId) {
             linkIcon.className = 'fa-solid fa-link input-icon';
             linkIcon.style.color = '#8c8c9e';
@@ -326,43 +379,84 @@
         }
 
         const selected = platforms[platformId];
-        
-        // Add active class to selected card
         document.getElementById(`card-${platformId}`).classList.add('active', platformId);
-        
-        // Update button
         downloadBtn.classList.add(platformId);
         btnText.innerText = `Descargar de ${selected.name}`;
-        
-        // Update input icon
         linkIcon.className = `fa-brands ${selected.icon} input-icon`;
         linkIcon.style.color = selected.color;
     }
 
     urlInput.addEventListener('input', (e) => {
-        const url = e.target.value.trim();
-        let detected = null;
-
-        for (const [key, data] of Object.entries(platforms)) {
-            if (data.regex.test(url)) {
-                detected = key;
-                break;
-            }
-        }
-
-        selectPlatform(detected);
+        selectPlatform(detectarPlataforma(e.target.value.trim()));
+        errorBox.style.display = 'none';
+        successBox.style.display = 'none';
     });
 
-    function mostrarCarga() {
-        const url = urlInput.value.trim();
-        if(!url) return false;
-        
-        document.getElementById('status').style.display = 'block';
-        downloadBtn.style.opacity = '0.7';
-        downloadBtn.style.pointerEvents = 'none';
-        btnText.innerText = 'Descargando...';
-        return true;
+    function mostrarError(mensaje) {
+        errorBox.textContent = mensaje;  // textContent: nunca se interpreta como HTML
+        errorBox.style.display = 'block';
     }
+
+    function setCargando(cargando) {
+        statusBox.style.display = cargando ? 'block' : 'none';
+        downloadBtn.disabled = cargando;
+        if (cargando) {
+            btnText.innerText = 'Descargando...';
+        } else {
+            selectPlatform(detectarPlataforma(urlInput.value.trim()));
+        }
+    }
+
+    function nombreDesdeCabecera(cabecera) {
+        if (!cabecera) return 'video.mp4';
+        const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(cabecera);
+        if (utf8) return decodeURIComponent(utf8[1]);
+        const simple = /filename="?([^";]+)"?/i.exec(cabecera);
+        return simple ? simple[1] : 'video.mp4';
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const url = urlInput.value.trim();
+        if (!url) return;
+
+        if (!detectarPlataforma(url)) {
+            mostrarError('Solo se aceptan enlaces de YouTube, TikTok, Instagram o Facebook.');
+            return;
+        }
+
+        errorBox.style.display = 'none';
+        successBox.style.display = 'none';
+        setCargando(true);
+
+        try {
+            const resp = await fetch('/descargar', { method: 'POST', body: new FormData(form) });
+
+            if (!resp.ok) {
+                let mensaje = 'No se pudo descargar el video.';
+                try {
+                    const data = await resp.json();
+                    if (data.error) mensaje = data.error;
+                } catch { /* respuesta sin JSON */ }
+                mostrarError(mensaje);
+                return;
+            }
+
+            const blob = await resp.blob();
+            const enlace = document.createElement('a');
+            enlace.href = URL.createObjectURL(blob);
+            enlace.download = nombreDesdeCabecera(resp.headers.get('Content-Disposition'));
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+            setTimeout(() => URL.revokeObjectURL(enlace.href), 60000);
+            successBox.style.display = 'block';
+        } catch {
+            mostrarError('No se pudo conectar con el servidor. Revisá tu conexión.');
+        } finally {
+            setCargando(false);
+        }
+    });
 </script>
 
 </body>
