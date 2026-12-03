@@ -23,7 +23,71 @@ DOWNLOAD_FOLDER = os.environ.get("DOWNLOAD_FOLDER", tempfile.gettempdir())
 MAX_FILESIZE_MB = int(os.environ.get("MAX_FILESIZE_MB", "200"))
 MAX_DURATION_SEC = int(os.environ.get("MAX_DURATION_SEC", "1800"))  # 30 min
 CHUNK_SIZE = 1024 * 1024
-HAS_FFMPEG = shutil.which("ffmpeg") is not None
+
+
+def _ejecutable(path):
+    """Devuelve una ruta que se pueda ejecutar. Si el archivo perdió el permiso de
+    ejecución al desplegar, se copia a la carpeta temporal y se le da."""
+    if not path or not os.path.isfile(path):
+        return None
+    if os.access(path, os.X_OK):
+        return path
+    destino = os.path.join(tempfile.gettempdir(), "bin", os.path.basename(path))
+    try:
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        if not os.path.exists(destino):
+            shutil.copy2(path, destino)
+        os.chmod(destino, 0o755)
+        return destino
+    except OSError:
+        return None
+
+
+def buscar_ffmpeg():
+    # 1) el del sistema (en local); 2) el que trae el paquete imageio-ffmpeg (en Vercel)
+    ruta = shutil.which("ffmpeg")
+    if ruta:
+        return ruta
+    try:
+        import imageio_ffmpeg
+        return _ejecutable(imageio_ffmpeg.get_ffmpeg_exe())
+    except Exception:
+        return None
+
+
+def buscar_deno():
+    # 1) el del sistema; 2) el que trae el paquete "deno" de pip (en Vercel)
+    ruta = shutil.which("deno")
+    if ruta:
+        return ruta
+    try:
+        import deno
+        return _ejecutable(deno.find_deno_bin())
+    except Exception:
+        return None
+
+
+# Deno necesita una carpeta con permiso de escritura para su caché (en Vercel solo /tmp)
+os.environ.setdefault("DENO_DIR", os.path.join(tempfile.gettempdir(), "deno"))
+
+FFMPEG = buscar_ffmpeg()
+DENO = buscar_deno()
+NODE = shutil.which("node")
+HAS_FFMPEG = FFMPEG is not None
+
+# YouTube exige resolver un desafío en JavaScript para entregar los formatos buenos
+JS_RUNTIMES = {}
+if DENO:
+    JS_RUNTIMES["deno"] = {"path": DENO}
+if NODE:
+    JS_RUNTIMES["node"] = {}
+if not JS_RUNTIMES:
+    JS_RUNTIMES = {"deno": {}}
+
+log.info(
+    "yt-dlp %s | ffmpeg: %s | deno: %s | node: %s",
+    yt_dlp.version.__version__, FFMPEG or "no", DENO or "no", NODE or "no",
+)
 
 # Solo se aceptan enlaces de estas plataformas (evita que el servidor
 # descargue cualquier URL, incluidas direcciones internas).
@@ -80,6 +144,17 @@ def home():
     return render_template("index.html")
 
 
+@app.route("/estado")
+def estado():
+    # Para revisar rápido qué herramientas encontró el servidor
+    return jsonify({
+        "yt_dlp": yt_dlp.version.__version__,
+        "ffmpeg": HAS_FFMPEG,
+        "deno": DENO is not None,
+        "node": NODE is not None,
+    })
+
+
 @app.route("/descargar", methods=["POST"])
 def descargar():
     url = (request.form.get("url") or "").strip()
@@ -94,8 +169,7 @@ def descargar():
     ydl_opts = {
         "outtmpl": os.path.join(work_dir, "%(id)s.%(ext)s"),
         "noplaylist": True,
-        # YouTube exige resolver un desafío JS para entregar los formatos con audio+video
-        "js_runtimes": {"deno": {}, "node": {}},
+        "js_runtimes": JS_RUNTIMES,
         "max_filesize": MAX_FILESIZE_MB * 1024 * 1024,
         "match_filter": match_filter_func(f"duration <=? {MAX_DURATION_SEC}"),
         "quiet": True,
@@ -108,6 +182,7 @@ def descargar():
         # Con ffmpeg se combinan video y audio por separado: calidad real hasta 1080p
         ydl_opts["format"] = "bv*[height<=1080]+ba/b[height<=1080]/b"
         ydl_opts["merge_output_format"] = "mp4"
+        ydl_opts["ffmpeg_location"] = FFMPEG
     else:
         # Sin ffmpeg solo sirven los formatos que ya traen audio + video juntos
         ydl_opts["format"] = "b[ext=mp4]/b"
