@@ -4,5 +4,5 @@ Flask==3.1.3
 yt-dlp[default]>=2026.11.23
 # ffmpeg listo para usar (Vercel no lo trae): une video y audio en buena calidad
 imageio-ffmpeg>=0.6.0
-# Deno (Vercel no lo trae): resuelve el desafío de JavaScript de YouTube
-deno>=2.5.0
+# Node.js (Vercel no lo trae): resuelve el desafío de JavaScript de YouTube
+nodejs-wheel-binaries>=22.0.0

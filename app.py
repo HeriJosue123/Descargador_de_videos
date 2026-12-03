@@ -56,13 +56,20 @@ def buscar_ffmpeg():
 
 
 def buscar_deno():
-    # 1) el del sistema; 2) el que trae el paquete "deno" de pip (en Vercel)
-    ruta = shutil.which("deno")
+    # Solo el del sistema (en local). En Vercel se usa Node, ver buscar_node().
+    return shutil.which("deno")
+
+
+def buscar_node():
+    # 1) el del sistema; 2) el que trae el paquete nodejs-wheel-binaries (en Vercel).
+    # Ese paquete guarda node dentro de la carpeta de paquetes, que Vercel sí incluye.
+    ruta = shutil.which("node")
     if ruta:
         return ruta
     try:
-        import deno
-        return _ejecutable(deno.find_deno_bin())
+        import nodejs_wheel
+        base = os.path.dirname(nodejs_wheel.__file__)
+        return _ejecutable(os.path.join(base, "bin", "node"))
     except Exception:
         return None
 
@@ -72,7 +79,7 @@ os.environ.setdefault("DENO_DIR", os.path.join(tempfile.gettempdir(), "deno"))
 
 FFMPEG = buscar_ffmpeg()
 DENO = buscar_deno()
-NODE = shutil.which("node")
+NODE = buscar_node()
 HAS_FFMPEG = FFMPEG is not None
 
 # YouTube exige resolver un desafío en JavaScript para entregar los formatos buenos
@@ -80,7 +87,7 @@ JS_RUNTIMES = {}
 if DENO:
     JS_RUNTIMES["deno"] = {"path": DENO}
 if NODE:
-    JS_RUNTIMES["node"] = {}
+    JS_RUNTIMES["node"] = {"path": NODE}
 if not JS_RUNTIMES:
     JS_RUNTIMES = {"deno": {}}
 
